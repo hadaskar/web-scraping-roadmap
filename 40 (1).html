@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>40 יום בכותל</title>
+  <!-- Supabase JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Frank Ruhl Libre for title/footer & Heebo for clean readable UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --navy: #1E3A5F;
+      --gold: #A68345;
+      --gold-light: #C9AD75;
+      --slate: #5A6B7C;
+      --shabbat-bg: #FAF5EA;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Heebo', Arial, sans-serif;
+      background-color: #f3f4f6;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-he {
+      font-family: 'Frank Ruhl Libre', 'David Libre', Georgia, serif;
+    }
+
+    /* Main Table Styling */
+    #kotel-table {
+      width: 100%;
+      border-collapse: collapse;
+      direction: rtl;
+      table-layout: fixed;
+      background-color: #ffffff;
+    }
+
+    #kotel-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 5px;
+      vertical-align: middle;
+      text-align: center;
+      background-color: #ffffff;
+      cursor: pointer;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+
+    #kotel-table td.shabbat-cell {
+      background-color: #FAF5EA;
+    }
+
+    #kotel-table td:hover {
+      box-shadow: inset 0 0 0 2px #C9AD75;
+    }
+
+    #kotel-table td.is-checked {
+      background-color: #f0f5fa;
+    }
+
+    #kotel-table td.shabbat-cell.is-checked {
+      background-color: #f4ebd7;
+    }
+
+    /* Name Input Styling */
+    .name-input-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      margin-top: 5px;
+      padding: 0 3px;
+    }
+
+    .name-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      border-bottom: 1px solid #94a3b8;
+      background: transparent;
+      font-family: 'Heebo', Arial, sans-serif;
+      font-size: 11px;
+      color: #1E3A5F;
+      text-align: center;
+      padding: 1px 2px;
+      outline: none;
+      border-radius: 0;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .name-input:focus {
+      border-bottom: 1.5px solid #1E3A5F;
+      background-color: rgba(255, 255, 255, 0.85);
+    }
+
+    .name-input::placeholder {
+      color: #cbd5e1;
+    }
+
+    /* Checkbox Symbol */
+    .checkbox-symbol {
+      user-select: none;
+      font-size: 1.15rem;
+      line-height: 1;
+      display: inline-block;
+      margin-top: 4px;
+      color: #5A6B7C;
+      transition: color 0.15s ease, transform 0.12s ease;
+    }
+
+    .is-checked .checkbox-symbol {
+      color: #1E3A5F;
+      transform: scale(1.08);
+    }
+
+    /* Toast Animation */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-visible {
+      animation: fadeSlideIn 0.25s ease-out forwards;
+    }
+
+    /* Modal Fade */
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-pop {
+      animation: modalPop 0.18s ease-out forwards;
+    }
+
+    /* Print Optimization: Single A4 Portrait Page */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+
+      body {
+        background-color: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .page-container {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+
+      header {
+        margin-bottom: 10px !important;
+      }
+
+      header h1 {
+        font-size: 24px !important;
+        line-height: 1.1 !important;
+      }
+
+      header p {
+        font-size: 11px !important;
+        margin-top: 3px !important;
+      }
+
+      #table-wrapper {
+        overflow: visible !important;
+      }
+
+      #kotel-table td {
+        padding: 5px 3px !important;
+        border: 1px solid #94a3b8 !important;
+      }
+
+      #kotel-table td.shabbat-cell {
+        background-color: #FAF5EA !important;
+      }
+
+      .day-num {
+        font-size: 10px !important;
+      }
+
+      .weekday-label {
+        font-size: 10px !important;
+      }
+
+      .he-date {
+        font-size: 12px !important;
+      }
+
+      .shabbat-note {
+        font-size: 9px !important;
+      }
+
+      .gr-date {
+        font-size: 9px !important;
+      }
+
+      .name-input-wrap {
+        margin-top: 3px !important;
+      }
+
+      .name-input {
+        font-size: 9.5px !important;
+        border-bottom: 1px solid #64748b !important;
+        padding: 0 !important;
+      }
+
+      .name-input::placeholder {
+        color: transparent !important;
+      }
+
+      .checkbox-symbol {
+        font-size: 13px !important;
+        margin-top: 2px !important;
+      }
+
+      footer {
+        margin-top: 10px !important;
+        padding-top: 6px !important;
+      }
+
+      footer p {
+        font-size: 13px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-2 sm:px-6 flex flex-col items-center">
+
+  <!-- Main A4 Sheet Container -->
+  <main class="page-container w-full max-w-4xl bg-white rounded-2xl shadow-lg border border-slate-200/80 p-4 sm:p-8">
+
+    <!-- Header (Visible on screen & print) -->
+    <header class="text-center mb-5 pb-3 border-b-2" style="border-color: #C9AD75;">
+      <h1 class="font-serif-he text-3xl sm:text-4xl font-bold tracking-tight" style="color: #1E3A5F;">
+        40 יום בכותל
+      </h1>
+      <p class="mt-1.5 text-sm sm:text-base font-medium" style="color: #5A6B7C;">
+        י״ט טבת – כ״ט שבט תשפ״ז &nbsp;|&nbsp; 29.12.2026 – 06.02.2027
+      </p>
+    </header>
+
+    <!-- Top Action Bar (Hidden on print) -->
+    <section class="no-print flex flex-col items-center gap-3 mb-5">
+      <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        <!-- Primary Copy Button -->
+        <button
+          id="copy-btn"
+          type="button"
+          onclick="copyTable()"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white shadow-md hover:shadow-lg active:scale-[0.98] transition-all cursor-pointer text-sm sm:text-base"
+          style="background-color: #1E3A5F;"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>העתק את כל הטבלה</span>
+        </button>
+
+        <!-- Secondary Print Button -->
+        <button
+          type="button"
+          onclick="window.print()"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium border shadow-sm hover:bg-amber-50/70 active:scale-[0.98] transition-all cursor-pointer text-sm sm:text-base"
+          style="border-color: #C9AD75; color: #1E3A5F; background-color: #FAF5EA;"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span>הדפס דף</span>
+        </button>
+
+        <!-- Subtle Clear All Button -->
+        <button
+          type="button"
+          onclick="openClearModal()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-medium border border-slate-300 text-slate-600 bg-white hover:bg-slate-50 hover:text-red-700 hover:border-red-200 active:scale-[0.98] transition-all cursor-pointer text-xs sm:text-sm"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          <span>נקה הכל</span>
+        </button>
+      </div>
+
+      <!-- Feedback Toast Message -->
+      <div
+        id="copy-feedback"
+        class="hidden items-center gap-2 text-sm font-medium px-4 py-2 rounded-xl border shadow-sm"
+        style="background-color: #ecfdf5; color: #065f46; border-color: #a7f3d0;"
+        role="status"
+        aria-live="polite"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span id="feedback-text">הטבלה הועתקה! אפשר להדביק עכשיו ב-Word או Google Docs</span>
+      </div>
+    </section>
+
+    <!-- Table Wrapper -->
+    <div id="table-wrapper" class="w-full overflow-x-auto rounded-xl border border-slate-200/70">
+      <table id="kotel-table" dir="rtl" aria-label="טבלת 40 יום בכותל">
+        <tbody id="kotel-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Footer (Visible on screen & print) -->
+    <footer class="mt-5 pt-3 border-t border-slate-200/80 text-center">
+      <p class="font-serif-he text-lg sm:text-xl font-medium" style="color: #A68345;">
+        יהי רצון שיתקבלו כל התפילות לרצון
+      </p>
+      <p id="sync-status" class="no-print text-xs text-slate-400 mt-1.5">
+        השמות והסימונים נשמרים אוטומטית. לחיצה על המשבצת (מחוץ לשדה השם) מסמנת V.
+      </p>
+    </footer>
+
+  </main>
+
+  <!-- Custom Confirmation Modal for "Clear All" (No native alert/confirm) -->
+  <div
+    id="clear-modal"
+    class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="clear-modal-title"
+  >
+    <div class="modal-pop bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 text-center">
+      <h2 id="clear-modal-title" class="font-serif-he text-2xl font-bold mb-2" style="color: #1E3A5F;">
+        ניקוי הטבלה
+      </h2>
+      <p class="text-sm text-slate-600 mb-5">
+        האם למחוק את כל השמות שהוקלדו ואת כל הסימונים (☑) מהטבלה?
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button
+          type="button"
+          onclick="confirmClearAll()"
+          class="px-5 py-2 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 active:scale-[0.98] transition-all cursor-pointer text-sm"
+        >
+          כן, נקה הכל
+        </button>
+        <button
+          type="button"
+          onclick="closeClearModal()"
+          class="px-5 py-2 rounded-xl font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition-all cursor-pointer text-sm"
+        >
+          ביטול
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === 1. הגדרות Supabase ===
+   const SUPABASE_URL = 'https://nqflszdtwqilyxlgbpgj.supabase.co/rest/v1/';
+   const SUPABASE_ANON_KEY = 'sb_publishable_NBUB_gVAC2TRpaBmrBBFsQ_xdZjSr7x';
+
+    const hasSupabase =
+      SUPABASE_URL &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_URL.includes("YOUR_") &&
+      !SUPABASE_ANON_KEY.includes("YOUR_") &&
+      window.supabase;
+
+    const sb = hasSupabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const STORAGE_KEY = "kotel_40_days_state_v1";
+    const sbTimers = {};
+
+    // Exact 40-day dataset: 19 Tevet 5787 (Tue 29.12.2026) to 29 Shevat 5787 (Shabbat 06.02.2027)
+    const daysData = [
+      { day: 1, weekday: "יום שלישי", heDate: "י״ט טבת", grDate: "29.12.2026", shabbat: false },
+      { day: 2, weekday: "יום רביעי", heDate: "כ׳ טבת", grDate: "30.12.2026", shabbat: false },
+      { day: 3, weekday: "יום חמישי", heDate: "כ״א טבת", grDate: "31.12.2026", shabbat: false },
+      { day: 4, weekday: "יום שישי", heDate: "כ״ב טבת", grDate: "01.01.2027", shabbat: false },
+      { day: 5, weekday: "שבת קודש", heDate: "כ״ג טבת", grDate: "02.01.2027", shabbat: true },
+
+      { day: 6, weekday: "יום ראשון", heDate: "כ״ד טבת", grDate: "03.01.2027", shabbat: false },
+      { day: 7, weekday: "יום שני", heDate: "כ״ה טבת", grDate: "04.01.2027", shabbat: false },
+      { day: 8, weekday: "יום שלישי", heDate: "כ״ו טבת", grDate: "05.01.2027", shabbat: false },
+      { day: 9, weekday: "יום רביעי", heDate: "כ״ז טבת", grDate: "06.01.2027", shabbat: false },
+      { day: 10, weekday: "יום חמישי", heDate: "כ״ח טבת", grDate: "07.01.2027", shabbat: false },
+
+      { day: 11, weekday: "יום שישי", heDate: "כ״ט טבת", grDate: "08.01.2027", shabbat: false },
+      { day: 12, weekday: "שבת קודש", heDate: "א׳ שבט", grDate: "09.01.2027", shabbat: true },
+      { day: 13, weekday: "יום ראשון", heDate: "ב׳ שבט", grDate: "10.01.2027", shabbat: false },
+      { day: 14, weekday: "יום שני", heDate: "ג׳ שבט", grDate: "11.01.2027", shabbat: false },
+      { day: 15, weekday: "יום שלישי", heDate: "ד׳ שבט", grDate: "12.01.2027", shabbat: false },
+
+      { day: 16, weekday: "יום רביעי", heDate: "ה׳ שבט", grDate: "13.01.2027", shabbat: false },
+      { day: 17, weekday: "יום חמישי", heDate: "ו׳ שבט", grDate: "14.01.2027", shabbat: false },
+      { day: 18, weekday: "יום שישי", heDate: "ז׳ שבט", grDate: "15.01.2027", shabbat: false },
+      { day: 19, weekday: "שבת קודש", heDate: "ח׳ שבט", grDate: "16.01.2027", shabbat: true },
+      { day: 20, weekday: "יום ראשון", heDate: "ט׳ שבט", grDate: "17.01.2027", shabbat: false },
+
+      { day: 21, weekday: "יום שני", heDate: "י׳ שבט", grDate: "18.01.2027", shabbat: false },
+      { day: 22, weekday: "יום שלישי", heDate: "י״א שבט", grDate: "19.01.2027", shabbat: false },
+      { day: 23, weekday: "יום רביעי", heDate: "י״ב שבט", grDate: "20.01.2027", shabbat: false },
+      { day: 24, weekday: "יום חמישי", heDate: "י״ג שבט", grDate: "21.01.2027", shabbat: false },
+      { day: 25, weekday: "יום שישי", heDate: "י״ד שבט", grDate: "22.01.2027", shabbat: false },
+
+      { day: 26, weekday: "שבת קודש", heDate: "ט״ו שבט", grDate: "23.01.2027", shabbat: true },
+      { day: 27, weekday: "יום ראשון", heDate: "ט״ז שבט", grDate: "24.01.2027", shabbat: false },
+      { day: 28, weekday: "יום שני", heDate: "י״ז שבט", grDate: "25.01.2027", shabbat: false },
+      { day: 29, weekday: "יום שלישי", heDate: "י״ח שבט", grDate: "26.01.2027", shabbat: false },
+      { day: 30, weekday: "יום רביעי", heDate: "י״ט שבט", grDate: "27.01.2027", shabbat: false },
+
+      { day: 31, weekday: "יום חמישי", heDate: "כ׳ שבט", grDate: "28.01.2027", shabbat: false },
+      { day: 32, weekday: "יום שישי", heDate: "כ״א שבט", grDate: "29.01.2027", shabbat: false },
+      { day: 33, weekday: "שבת קודש", heDate: "כ״ב שבט", grDate: "30.01.2027", shabbat: true },
+      { day: 34, weekday: "יום ראשון", heDate: "כ״ג שבט", grDate: "31.01.2027", shabbat: false },
+      { day: 35, weekday: "יום שני", heDate: "כ״ד שבט", grDate: "01.02.2027", shabbat: false },
+
+      { day: 36, weekday: "יום שלישי", heDate: "כ״ה שבט", grDate: "02.02.2027", shabbat: false },
+      { day: 37, weekday: "יום רביעי", heDate: "כ״ו שבט", grDate: "03.02.2027", shabbat: false },
+      { day: 38, weekday: "יום חמישי", heDate: "כ״ז שבט", grDate: "04.02.2027", shabbat: false },
+      { day: 39, weekday: "יום שישי", heDate: "כ״ח שבט", grDate: "05.02.2027", shabbat: false },
+      { day: 40, weekday: "שבת קודש", heDate: "כ״ט שבט", grDate: "06.02.2027", shabbat: true }
+    ];
+
+    let userState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
+      } catch (e) {}
+    }
+
+    function getDayState(dayNum) {
+      if (!userState[dayNum]) {
+        userState[dayNum] = { name: "", checked: false };
+      }
+      return userState[dayNum];
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function applyRowToDOM(row) {
+      if (!row || typeof row.day_num === "undefined") return;
+      const dayNum = Number(row.day_num);
+      const nameVal = row.name || "";
+      const checkedVal = Boolean(row.checked);
+
+      userState[dayNum] = { name: nameVal, checked: checkedVal };
+      saveState();
+
+      const td = document.querySelector(`#kotel-table td[data-day="${dayNum}"]`);
+      if (!td) return;
+
+      td.classList.toggle("is-checked", checkedVal);
+      const box = td.querySelector(".checkbox-symbol");
+      if (box) box.textContent = checkedVal ? "☑" : "☐";
+
+      const inputEl = td.querySelector(".name-input");
+      if (inputEl && document.activeElement !== inputEl && inputEl.value !== nameVal) {
+        inputEl.value = nameVal;
+      }
+    }
+
+    function syncDayToSupabase(dayNum, name, checked, immediate = false) {
+      if (!sb) return;
+
+      const runUpdate = async () => {
+        const { error } = await sb
+          .from("kotel_days")
+          .update({ name, checked, updated_at: new Date().toISOString() })
+          .eq("day_num", dayNum);
+        if (error) console.error("Supabase update error:", error);
+      };
+
+      if (immediate) {
+        clearTimeout(sbTimers[dayNum]);
+        runUpdate();
+        return;
+      }
+
+      clearTimeout(sbTimers[dayNum]);
+      sbTimers[dayNum] = setTimeout(runUpdate, 400);
+    }
+
+    async function loadDaysFromSupabase() {
+      if (!sb) return;
+      const { data, error } = await sb
+        .from("kotel_days")
+        .select("day_num, name, checked")
+        .order("day_num");
+
+      if (error) {
+        console.error("Supabase load error:", error);
+        return;
+      }
+      (data || []).forEach(applyRowToDOM);
+    }
+
+    function subscribeDaysRealtime() {
+      if (!sb) return;
+      sb.channel("kotel-days-sync")
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "kotel_days" },
+          (payload) => applyRowToDOM(payload.new)
+        )
+        .subscribe();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("kotel-tbody");
+      tbody.innerHTML = "";
+      const cols = 5;
+
+      for (let i = 0; i < daysData.length; i += cols) {
+        const tr = document.createElement("tr");
+
+        for (let j = i; j < i + cols && j < daysData.length; j++) {
+          const item = daysData[j];
+          const state = getDayState(item.day);
+
+          const td = document.createElement("td");
+          td.setAttribute("data-day", String(item.day));
+          if (item.shabbat) td.classList.add("shabbat-cell");
+          if (state.checked) td.classList.add("is-checked");
+
+          const dayColor = item.shabbat ? "#8C6D32" : "#1E3A5F";
+          const weekdayColor = item.shabbat ? "#8C6D32" : "#5A6B7C";
+          const shabbatNote = item.shabbat
+            ? `<div class="shabbat-note" style="font-size:11px; color:#A68345; font-weight:600; margin-top:1px;">(אפשר מוצ״ש)</div>`
+            : "";
+
+          td.innerHTML = `
+            <div class="day-num" style="font-size:12px; font-weight:700; color:${dayColor};">יום ${item.day}</div>
+            <div class="weekday-label" style="font-size:12px; color:${weekdayColor}; font-weight:${item.shabbat ? "700" : "400"};">${item.weekday}</div>
+            <div class="he-date" style="font-size:14px; font-weight:700; color:#0F172A; margin-top:2px;">${item.heDate}</div>
+            ${shabbatNote}
+            <div class="gr-date" style="font-size:11px; color:#64748B; margin-top:1px;">${item.grDate}</div>
+            <div class="name-input-wrap">
+              <span style="font-size:10px; color:#5A6B7C; white-space:nowrap;">שם:</span>
+              <input
+                type="text"
+                class="name-input"
+                data-day="${item.day}"
+                value="${escapeHtml(state.name)}"
+                placeholder="_______"
+                aria-label="שם ליום ${item.day}"
+              />
+            </div>
+            <div class="checkbox-symbol" aria-label="סמן יום ${item.day}">${state.checked ? "☑" : "☐"}</div>
+          `;
+
+          const inputEl = td.querySelector(".name-input");
+          inputEl.addEventListener("click", (e) => e.stopPropagation());
+          inputEl.addEventListener("input", (e) => {
+            const st = getDayState(item.day);
+            st.name = e.target.value;
+            saveState();
+            syncDayToSupabase(item.day, st.name, st.checked, false);
+          });
+
+          td.addEventListener("click", () => {
+            const st = getDayState(item.day);
+            st.checked = !st.checked;
+            saveState();
+            td.classList.toggle("is-checked", st.checked);
+            const box = td.querySelector(".checkbox-symbol");
+            if (box) box.textContent = st.checked ? "☑" : "☐";
+            syncDayToSupabase(item.day, st.name, st.checked, true);
+          });
+
+          tr.appendChild(td);
+        }
+
+        tbody.appendChild(tr);
+      }
+    }
+
+    function buildCopyHtml() {
+      const cols = 5;
+      let rowsHtml = "";
+
+      for (let i = 0; i < daysData.length; i += cols) {
+        let cellsHtml = "";
+        for (let j = i; j < i + cols && j < daysData.length; j++) {
+          const item = daysData[j];
+          const state = getDayState(item.day);
+          const bgColor = item.shabbat ? "#FAF5EA" : "#FFFFFF";
+          const dayColor = item.shabbat ? "#8C6D32" : "#1E3A5F";
+          const weekdayColor = item.shabbat ? "#8C6D32" : "#5A6B7C";
+          const nameDisplay = state.name && state.name.trim()
+            ? escapeHtml(state.name.trim())
+            : "________";
+          const checkSymbol = state.checked ? "☑" : "☐";
+          const shabbatLine = item.shabbat
+            ? `<div style="font-size:10px; color:#A68345; font-weight:bold; margin:1px 0;">(אפשר מוצ״ש)</div>`
+            : "";
+
+          cellsHtml += `
+            <td style="width:20%; border:1px solid #cbd5e1; padding:8px 5px; text-align:center; vertical-align:middle; background-color:${bgColor}; font-family:Arial, 'Heebo', sans-serif;">
+              <div style="font-size:11px; font-weight:bold; color:${dayColor};">יום ${item.day}</div>
+              <div style="font-size:11px; color:${weekdayColor}; font-weight:${item.shabbat ? "bold" : "normal"};">${item.weekday}</div>
+              <div style="font-size:13px; font-weight:bold; color:#0F172A; margin-top:2px;">${item.heDate}</div>
+              ${shabbatLine}
+              <div style="font-size:10px; color:#64748B; margin-top:1px;">${item.grDate}</div>
+              <div style="font-size:10px; color:#1E3A5F; margin-top:4px;">שם: <span style="border-bottom:1px solid #94A3B8; padding:0 2px;">${nameDisplay}</span></div>
+              <div style="font-size:15px; color:#1E3A5F; margin-top:3px;">${checkSymbol}</div>
+            </td>
+          `;
+        }
+        rowsHtml += `<tr>${cellsHtml}</tr>`;
+      }
+
+      return `
+        <div dir="rtl" style="direction:rtl; text-align:center; font-family:Arial, 'Heebo', sans-serif; color:#1E3A5F;">
+          <h2 style="margin:0 0 4px 0; font-size:22px; color:#1E3A5F; font-family:'David', 'Frank Ruhl Libre', Arial, serif;">40 יום בכותל</h2>
+          <p style="margin:0 0 12px 0; font-size:12px; color:#5A6B7C; border-bottom:2px solid #C9AD75; padding-bottom:6px;">י״ט טבת – כ״ט שבט תשפ״ז &nbsp;|&nbsp; 29.12.2026 – 06.02.2027</p>
+          <table dir="rtl" cellspacing="0" cellpadding="6" style="width:100%; border-collapse:collapse; direction:rtl; table-layout:fixed; margin:0 auto;">
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <p style="margin:12px 0 0 0; font-size:13px; color:#A68345; font-family:'David', 'Frank Ruhl Libre', Arial, serif;">יהי רצון שיתקבלו כל התפילות לרצון</p>
+        </div>
+      `;
+    }
+
+    function buildPlainText() {
+      const lines = [
+        "40 יום בכותל",
+        "י״ט טבת – כ״ט שבט תשפ״ז | 29.12.2026 – 06.02.2027",
+        ""
+      ];
+      const cols = 5;
+      for (let i = 0; i < daysData.length; i += cols) {
+        const row = daysData.slice(i, i + cols).map((d) => {
+          const st = getDayState(d.day);
+          const note = d.shabbat ? " (אפשר מוצ״ש)" : "";
+          const nameTxt = st.name && st.name.trim() ? st.name.trim() : "________";
+          const checkTxt = st.checked ? "☑" : "☐";
+          return `יום ${d.day} | ${d.weekday}${note} | ${d.heDate} (${d.grDate}) | שם: ${nameTxt} ${checkTxt}`;
+        });
+        lines.push(row.join("\t"));
+      }
+      lines.push("", "יהי רצון שיתקבלו כל התפילות לרצון");
+      return lines.join("\n");
+    }
+
+    async function copyTable() {
+      const htmlContent = buildCopyHtml();
+      const plainContent = buildPlainText();
+      let copied = false;
+
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        try {
+          const htmlBlob = new Blob([htmlContent], { type: "text/html" });
+          const textBlob = new Blob([plainContent], { type: "text/plain" });
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              "text/html": htmlBlob,
+              "text/plain": textBlob
+            })
+          ]);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (!copied) {
+        try {
+          const tempDiv = document.createElement("div");
+          tempDiv.contentEditable = "true";
+          tempDiv.style.position = "fixed";
+          tempDiv.style.left = "-9999px";
+          tempDiv.style.top = "0";
+          tempDiv.innerHTML = htmlContent;
+          document.body.appendChild(tempDiv);
+
+          const range = document.createRange();
+          range.selectNodeContents(tempDiv);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+
+          copied = document.execCommand("copy");
+          selection.removeAllRanges();
+          document.body.removeChild(tempDiv);
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (!copied) {
+        try {
+          const textarea = document.createElement("textarea");
+          textarea.value = plainContent;
+          textarea.style.position = "fixed";
+          textarea.style.left = "-9999px";
+          document.body.appendChild(textarea);
+          textarea.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(textarea);
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (copied) {
+        showToast("הטבלה הועתקה! אפשר להדביק עכשיו ב-Word או Google Docs");
+      } else {
+        showToast("לא הצלחנו להעתיק אוטומטית — נסי לסמן את הטבלה וללחוץ Ctrl+C", true);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const box = document.getElementById("copy-feedback");
+      const text = document.getElementById("feedback-text");
+      text.textContent = message;
+
+      if (isError) {
+        box.style.backgroundColor = "#fef2f2";
+        box.style.color = "#991b1b";
+        box.style.borderColor = "#fecaca";
+      } else {
+        box.style.backgroundColor = "#ecfdf5";
+        box.style.color = "#065f46";
+        box.style.borderColor = "#a7f3d0";
+      }
+
+      box.classList.remove("hidden");
+      box.classList.add("flex", "toast-visible");
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add("hidden");
+        box.classList.remove("flex", "toast-visible");
+      }, 4500);
+    }
+
+    function openClearModal() {
+      const modal = document.getElementById("clear-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeClearModal() {
+      const modal = document.getElementById("clear-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function confirmClearAll() {
+      userState = {};
+      saveState();
+      renderTable();
+      closeClearModal();
+
+      if (sb) {
+        const { error } = await sb
+          .from("kotel_days")
+          .update({ name: "", checked: false, updated_at: new Date().toISOString() })
+          .gte("day_num", 1)
+          .lte("day_num", 40);
+        if (error) console.error("Supabase clear error:", error);
+      }
+
+      showToast("כל השמות והסימונים נוקו בהצלחה");
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      renderTable();
+
+      const statusEl = document.getElementById("sync-status");
+      if (sb) {
+        if (statusEl) statusEl.textContent = "מחובר לסנכרון חי (Supabase) — שינויים מתעדכנים לכולם.";
+        await loadDaysFromSupabase();
+        subscribeDaysRealtime();
+      } else if (statusEl) {
+        statusEl.textContent = "מצב מקומי (לא הוזנו מפתחות Supabase) — השינויים נשמרים בדפדפן בלבד.";
+      }
+    });
+  </script>
+</body>
+</html>
